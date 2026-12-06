@@ -1,4 +1,4 @@
-import subprocess, random, requests, os, platform
+import subprocess, random, requests, os, platform, base64
 from gtts import gTTS # type: ignore
 sfx_list = {
     "MI BOMBO": "mibombo.mp3",
@@ -55,3 +55,14 @@ def generate_tts(message, voice, filename):
         open(str(randomnum)+".wav", "wb").write(r.content)
         os.system(f"ffmpeg -i {str(randomnum)}.wav -af \"volume=1.0\" -b:a 320k {filename}")
         os.system(f"rm {str(randomnum)}.wav")
+    elif voice["type"] == "tiktok-tts":
+        payload = {
+            "text": message,
+            "voice": voice["speaker"]
+        }
+        r = requests.post(
+            "https://tiktok-tts.weilnet.workers.dev/api/generation",
+            json=payload,
+        )
+        r.raise_for_status()
+        open(filename, "wb").write(base64.b64decode(r.json()["data"]))

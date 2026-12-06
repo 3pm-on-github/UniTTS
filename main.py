@@ -14,9 +14,13 @@ voice_channel = None
 vc = None
 queue = deque()
 language_choices = []
+speaker_choices = []
 langs = {"de":"German","en":"English","es":"Spanish","fi":"Finnish","fr":"French","hu":"Hungarian","id":"Indonesian","is":"Icelandic","it":"Italian","ja":"Japanese","ko":"Korean","lt":"Lithuanian","ne":"Nepali","nl":"Dutch","no":"Norwegian","pa":"Punjabi (Gurmukhi)","pl":"Polish","pt-PT":"Portuguese (Portugal)","ro":"Romanian","ru":"Russian","sv":"Swedish","tr":"Turkish","uk":"Ukrainian","vi":"Vietnamese","zh-CN":"Chinese (Simplified)"}
+speakers = {"en_male_grinch": "Trickster", "en_us_002": "Jessie", "es_mx_002": "Warm", "en_male_funny": "Wacky", "en_us_ghostface": "Scream", "en_female_samc": "Empathetic", "en_male_wizard": "Wizard", "en_female_ht_f08_wonderful_world": "Dramatic", "en_female_richgirl": "Bestie", "en_male_grinch": "Trickster", "fr_001": "French - Male 1", "fr_002": "French - Male 2", "es_002": "Spanish (Spain) - Male", "es_mx_002": "Spanish MX - Male", "br_001": "Portuguese BR - Female 1", "br_005": "Portuguese BR - Male", "de_001": "German - Female", "de_002": "German - Male", "id_001": "Indonesian - Female", "jp_001": "Japanese - Female 1", "jp_006": "Japanese - Male", "BV075_streaming": "Vietnamese - Male", "en_female_f08_warmy_breeze": "Warmy Breeze", "en_male_sing_funny_it_goes_up": "It Goes Up", "en_male_m2_xhxs_m03_silly": "Chipmunk"}
 for lang_code, lang_name in langs.items():
     language_choices.append(app_commands.Choice(name=lang_name, value=lang_code))
+for speaker_code, speaker_name in speakers.items():
+    speaker_choices.append(app_commands.Choice(name=speaker_name, value=speaker_code))
 
 class KillEveryoneError(Exception):
     """Kill Everyone"""
@@ -148,8 +152,8 @@ async def on_message(msg):
 
     always_speak = data["user_settings"][str(msg.author.id)]["always_speak"]
     if msg.content.startswith("$") or always_speak:
-        if len(msg.content) > 500:
-            await msg.channel.send(f"<@{msg.author.id}> Your message is too long! (Max 500 Characters)")
+        if len(msg.content) > 300:
+            await msg.channel.send(f"<@{msg.author.id}> Your message is too long! (Max 300 Characters)")
             return
         if vc.is_playing():
             queue.append(msg)
@@ -212,6 +216,7 @@ async def aiimg(interaction: discord.Interaction, prompt: str):
 @app_commands.describe(
     always_speak="Always speak when you send a message",
     tts="Text To Speech system",
+    speaker="Tiktok TTS Speaker (optional)",
     language="Google TTS Voice Language (optional)",
     pitch="Voice Pitch (max 192) (optional)",
     speed="Voice Speed (max 192) (optional)",
@@ -221,15 +226,18 @@ async def aiimg(interaction: discord.Interaction, prompt: str):
 @app_commands.choices(
     tts=[
         app_commands.Choice(name="Google TTS", value="gtts"),
+        app_commands.Choice(name="Tiktok TTS", value="tiktok-tts"),
         app_commands.Choice(name="SAM (C64)", value="sam"),
         app_commands.Choice(name="Microsoft SAM", value="ms-sam")
     ],
+    speaker=speaker_choices,
     language=language_choices
 )
 async def set_voice(
     interaction: discord.Interaction,
     always_speak: bool,
     tts: app_commands.Choice[str],
+    speaker: app_commands.Choice[str] = "en_us_002",
     language: app_commands.Choice[str] = "en",
     pitch: int = 255,
     speed: int = 255,
@@ -253,6 +261,7 @@ async def set_voice(
         "always_speak": always_speak,
         "voice": {
             "type": tts.value,
+            "speaker": speaker.value if speaker != "en_us_002" else "en_us_002",
             "language": language.value if language != "en" else "en",
             "pitch": min(pitch, 192),
             "speed": min(speed, 192),

@@ -8,6 +8,8 @@ from tts_gen import generate_tts
 dotenv.load_dotenv()
 bot = discord.Client(intents=discord.Intents.all())
 tree = app_commands.CommandTree(bot)
+channel_id = 1538606759176970343
+guild_id = 1538606758241636474
 voice_channel = None
 vc = None
 queue = deque()
@@ -44,6 +46,7 @@ def filter(message, msg):
 async def _connect_to_vc():
     global vc
     vc = await voice_channel.connect()
+    return vc
 
 def _play_next(error=None):
     if error:
@@ -58,6 +61,8 @@ def _play_next(error=None):
         if not message: return
         generate_tts(message, voice, filename)
         def after(error):
+            if error:
+                print(f"Playback error: {error}")
             try:
                 os.remove(filename)
             except Exception as e:
@@ -66,7 +71,7 @@ def _play_next(error=None):
         try:
             vc.play(discord.FFmpegPCMAudio(source=filename), after=after)
         except discord.errors.ClientException:
-            asyncio.run(_connect_to_vc)
+            asyncio.run_coroutine_threadsafe(_connect_to_vc(), bot.loop).result()
             vc.play(discord.FFmpegPCMAudio(source=filename), after=after)
 
 async def shutdown():
@@ -90,8 +95,8 @@ async def on_ready():
             except Exception:
                 pass
     print("StarTTS is online!")
-    guild = bot.get_guild(1524790105657704539)
-    voice_channel = guild.get_channel(1524790106278596912)
+    guild = bot.get_guild(guild_id)
+    voice_channel = guild.get_channel(channel_id)
     vc = await voice_channel.connect()
 
 @bot.event
@@ -124,7 +129,7 @@ async def on_app_command_error(interaction: discord.Interaction, error: discord.
 @bot.event
 async def on_message(msg):
     global vc
-    if msg.author.bot or msg.channel.id != 1524790106278596912 or not vc:
+    if msg.author.bot or msg.channel.id != channel_id or not vc:
         return
     data = read_data()
     if str(msg.author.id) not in data["user_settings"]:
@@ -157,6 +162,8 @@ async def on_message(msg):
             if not message or not any(c.isalpha() for c in message): return
             generate_tts(message, voice, filename)
             def after(error):
+                if error:
+                    print(f"Playback error: {error}")
                 try:
                     os.remove(filename)
                 except Exception as e:
@@ -181,7 +188,7 @@ async def killeveryone(interaction: discord.Interaction):
     raise KillEveryoneError("Everyone died")
 
 @tree.command(name="skip-tts", description="Skip the current TTS.")
-async def ping(interaction: discord.Interaction):
+async def skip_tts(interaction: discord.Interaction):
     if vc.is_playing():
         vc.stop()
         await interaction.response.send_message("Skipped the TTS")

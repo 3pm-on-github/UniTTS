@@ -1,5 +1,5 @@
 discord
-davey
+davey==0.1.4
 PyNaCl
 dotenv
 gtts

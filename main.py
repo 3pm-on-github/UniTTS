@@ -212,6 +212,15 @@ async def aiimg(interaction: discord.Interaction, prompt: str):
     await interaction.edit_original_response(content="The AI generated:", attachments=[discord.File(result)])
     os.remove(result)
 
+@tree.command(name="aidesc", description="Describe an image with a (locally hosted) AI!")
+async def aidesc(interaction: discord.Interaction, image: discord.Attachment):
+    await interaction.response.defer()
+    filename = f"{image.filename}"
+    await image.save(filename)
+    result = aigen.describe(filename)
+    await interaction.edit_original_response(content=f"The AI described:\n{result}")
+    os.remove(filename)
+
 @tree.command(name="set-voice", description="Sets your voice settings")
 @app_commands.describe(
     always_speak="Always speak when you send a message",

@@ -16,3 +16,7 @@ def generate(prompt: str, image: bool = False) -> str:
             if line != "":
                 toreturn += json.loads(line)["answer"]
         return toreturn
+
+def describe(image_path: str) -> str:
+    r = requests.post(f"https://wiiucamera-ai-proxy.onrender.com/describir_en", data=open(image_path, "rb").read())
+    return r.text
